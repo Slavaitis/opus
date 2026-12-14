@@ -333,7 +333,7 @@
     width: 100%;
     margin: 8px auto 0;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, 1fr);
     gap: 8px;
   }
 
@@ -404,8 +404,9 @@
     <div id="resultBody"></div>
   </div>
   <div class="result-actions">
+    <button type="button" class="primary" id="download">Скачать</button>
     <button type="button" id="back">Изменить</button>
-    <button type="button" class="primary" id="restart">Заново</button>
+    <button type="button" id="restart">Заново</button>
   </div>
 </div>
 
@@ -427,6 +428,7 @@ window.__opusStart = function () {
   var result = document.getElementById("result");
   var resultBody = document.getElementById("resultBody");
   var rows = [];
+  var lastResult = null;
 
   // ---------- Построение таблицы ----------
 
@@ -628,11 +630,50 @@ window.__opusStart = function () {
 
   submit.addEventListener("click", function () {
     try {
-      renderResult(OPUS.calculate(answers));
+      lastResult = OPUS.calculate(answers);
+      renderResult(lastResult);
       result.classList.add("open");
     } catch (error) {
       alert(error.message);
     }
+  });
+
+  document.getElementById("download").addEventListener("click", function () {
+    if (!lastResult) return;
+
+    var lines = [];
+
+    lines.push(
+      "Общий балл: " + lastResult.total.raw +
+      " станайн " + stanineText(lastResult.total.stanine)
+    );
+    lines.push(
+      "Искренность: " + lastResult.sincerity.raw +
+      " станайн " + stanineText(lastResult.sincerity.stanine)
+    );
+
+    Object.keys(lastResult.scales).forEach(function (id) {
+      var s = lastResult.scales[id];
+      lines.push(
+        (SCALE_NAMES[id] || id) + ": станайн " + stanineText(s.stanine)
+      );
+    });
+
+    var blob = new Blob([lines.join("\n") + "\n"], {
+      type: "text/plain;charset=utf-8"
+    });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+
+    link.href = url;
+    link.download = "result.txt";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 2000);
   });
 
   document.getElementById("back").addEventListener("click", function () {
