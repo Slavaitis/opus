@@ -272,6 +272,10 @@
 
   .level b { color: #5b8cff; }
 
+  .big small.tone-red, .scale .s.tone-red, .level b.tone-red { color: #ff6b6b; }
+  .big small.tone-yellow, .scale .s.tone-yellow, .level b.tone-yellow { color: #f5c542; }
+  .big small.tone-green, .scale .s.tone-green, .level b.tone-green { color: #4ecb71; }
+
   .scales {
     display: flex;
     flex-direction: column;
@@ -541,21 +545,32 @@ window.__opusStart = function () {
     return value === null ? "—" : String(value);
   }
 
+  // 0–3 красный, 4–6 жёлтый, 7–9 зелёный; для искренности — наоборот.
+  function toneClass(stanine, inverted) {
+    if (stanine === null) return "";
+    if (stanine <= 3) return inverted ? "tone-green" : "tone-red";
+    if (stanine <= 6) return "tone-yellow";
+    return inverted ? "tone-red" : "tone-green";
+  }
+
   function renderResult(data) {
     var html = "";
 
     html += '<div class="card">';
     html += '<div class="cap">Общий балл</div>';
     html += '<div class="big">' + data.total.raw +
-            '<small>станайн ' + stanineText(data.total.stanine) + '</small></div>';
-    html += '<div class="level">Стрессоустойчивость: <b>' +
+            '<small class="' + toneClass(data.total.stanine, false) + '">станайн ' +
+            stanineText(data.total.stanine) + '</small></div>';
+    html += '<div class="level">Стрессоустойчивость: <b class="' +
+            toneClass(data.total.stanine, false) + '">' +
             data.total.level + '</b></div>';
     html += "</div>";
 
     html += '<div class="card">';
     html += '<div class="cap">Шкала искренности</div>';
     html += '<div class="big">' + data.sincerity.raw +
-            '<small>станайн ' + stanineText(data.sincerity.stanine) + '</small></div>';
+            '<small class="' + toneClass(data.sincerity.stanine, true) + '">станайн ' +
+            stanineText(data.sincerity.stanine) + '</small></div>';
     html += "</div>";
 
     html += '<div class="card">';
@@ -565,7 +580,8 @@ window.__opusStart = function () {
     Object.keys(data.scales).forEach(function (id) {
       var s = data.scales[id];
       html += '<div class="scale"><span class="n">' + (SCALE_NAMES[id] || id) +
-              '</span><span class="s">' + stanineText(s.stanine) +
+              '</span><span class="s ' + toneClass(s.stanine, false) + '">' +
+              stanineText(s.stanine) +
               '</span><span class="r">' + s.raw + '</span></div>';
     });
 
