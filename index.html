@@ -283,10 +283,7 @@
   }
 
   .scale {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
+    display: block;
     padding: 8px 10px;
     border-radius: 10px;
     background: #171e33;
@@ -294,9 +291,41 @@
     font-size: 13px;
   }
 
-  .scale .n { flex: 1 1 auto; color: #c9d2ee; line-height: 1.25; }
-  .scale .s { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .scale .r { width: 34px; text-align: right; color: #5d6890; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .scale-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .scale-head .n { flex: 1 1 auto; color: #c9d2ee; line-height: 1.25; }
+  .scale-head .s { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .scale-head .r { width: 30px; text-align: right; color: #5d6890; font-size: 11px; font-variant-numeric: tabular-nums; }
+
+  /* Прогресс-бар: 9 сегментов, дорожка показывает зоны, заливка — значение */
+
+  .bar {
+    display: flex;
+    gap: 3px;
+    margin-top: 6px;
+  }
+
+  .bar i {
+    flex: 1 1 0;
+    height: 7px;
+    border-radius: 4px;
+    background: #232b47;
+    transition: background .15s;
+  }
+
+  .bar i.zone-red { background: rgba(255, 107, 107, .22); }
+  .bar i.zone-yellow { background: rgba(245, 197, 66, .22); }
+  .bar i.zone-green { background: rgba(78, 203, 113, .22); }
+
+  .bar i.on.zone-red { background: #ff6b6b; }
+  .bar i.on.zone-yellow { background: #f5c542; }
+  .bar i.on.zone-green { background: #4ecb71; }
+
+  .big + .bar { margin-top: 10px; }
 
   .result-actions {
     flex: 0 0 auto;
@@ -546,11 +575,27 @@ window.__opusStart = function () {
   }
 
   // 0–3 красный, 4–6 жёлтый, 7–9 зелёный; для искренности — наоборот.
+  function zoneOf(position, inverted) {
+    if (position <= 3) return inverted ? "green" : "red";
+    if (position <= 6) return "yellow";
+    return inverted ? "red" : "green";
+  }
+
   function toneClass(stanine, inverted) {
     if (stanine === null) return "";
-    if (stanine <= 3) return inverted ? "tone-green" : "tone-red";
-    if (stanine <= 6) return "tone-yellow";
-    return inverted ? "tone-red" : "tone-green";
+    return "tone-" + zoneOf(stanine, inverted);
+  }
+
+  function barHtml(stanine, inverted) {
+    var html = '<div class="bar">';
+
+    for (var position = 1; position <= 9; position++) {
+      var on = stanine !== null && position <= stanine;
+      html += '<i class="zone-' + zoneOf(position, inverted) +
+              (on ? " on" : "") + '"></i>';
+    }
+
+    return html + "</div>";
   }
 
   function renderResult(data) {
@@ -561,6 +606,7 @@ window.__opusStart = function () {
     html += '<div class="big">' + data.total.raw +
             '<small class="' + toneClass(data.total.stanine, false) + '">станайн ' +
             stanineText(data.total.stanine) + '</small></div>';
+    html += barHtml(data.total.stanine, false);
     html += '<div class="level">Стрессоустойчивость: <b class="' +
             toneClass(data.total.stanine, false) + '">' +
             data.total.level + '</b></div>';
@@ -571,6 +617,7 @@ window.__opusStart = function () {
     html += '<div class="big">' + data.sincerity.raw +
             '<small class="' + toneClass(data.sincerity.stanine, true) + '">станайн ' +
             stanineText(data.sincerity.stanine) + '</small></div>';
+    html += barHtml(data.sincerity.stanine, true);
     html += "</div>";
 
     html += '<div class="card">';
@@ -579,10 +626,12 @@ window.__opusStart = function () {
 
     Object.keys(data.scales).forEach(function (id) {
       var s = data.scales[id];
-      html += '<div class="scale"><span class="n">' + (SCALE_NAMES[id] || id) +
+      html += '<div class="scale"><div class="scale-head"><span class="n">' +
+              (SCALE_NAMES[id] || id) +
               '</span><span class="s ' + toneClass(s.stanine, false) + '">' +
               stanineText(s.stanine) +
-              '</span><span class="r">' + s.raw + '</span></div>';
+              '</span><span class="r">' + s.raw + '</span></div>' +
+              barHtml(s.stanine, false) + "</div>";
     });
 
     html += "</div></div>";
