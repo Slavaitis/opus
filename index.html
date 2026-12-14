@@ -371,8 +371,8 @@
     <div id="resultBody"></div>
   </div>
   <div class="result-actions">
-    <button type="button" id="back">Изменить ответы</button>
-    <button type="button" class="primary" id="close">Готово</button>
+    <button type="button" id="back">Изменить</button>
+    <button type="button" class="primary" id="restart">Заново</button>
   </div>
 </div>
 
@@ -569,13 +569,22 @@
     }
   });
 
-  document.getElementById("close").addEventListener("click", function () {
-    result.classList.remove("open");
-  });
-
   document.getElementById("back").addEventListener("click", function () {
     result.classList.remove("open");
     update();
+  });
+
+  document.getElementById("restart").addEventListener("click", function () {
+    answers.fill(0);
+
+    for (var i = 0; i < TOTAL; i++) {
+      paintRow(i);
+    }
+
+    current = 0;
+    result.classList.remove("open");
+    update();
+    wrap.scrollTop = 0;
   });
 
   update();
