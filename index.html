@@ -376,9 +376,8 @@
   </div>
 </div>
 
-<script src="formula.js"></script>
 <script>
-(function () {
+window.__opusStart = function () {
   "use strict";
 
   var TOTAL = 70;
@@ -588,6 +587,42 @@
   });
 
   update();
+};
+</script>
+
+<script>
+(function () {
+  "use strict";
+
+  function boot() {
+    if (typeof window.__opusStart !== "function") return;
+
+    if (!window.OPUS) {
+      alert("Не удалось загрузить формулу расчёта. Проверьте соединение и обновите страницу.");
+      return;
+    }
+
+    window.__opusStart();
+  }
+
+  // Скрипт формулы всегда грузится по уникальному адресу,
+  // чтобы браузер не отдал старую версию из кеша.
+  var loader = document.createElement("script");
+  loader.src = "formula.js?t=" + Date.now();
+  loader.onload = boot;
+  loader.onerror = boot;
+  document.head.appendChild(loader);
+
+  // Возврат из bfcache (частый случай на смартфонах) — перезагружаем страницу.
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) location.reload();
+  });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(function () {});
+    });
+  }
 })();
 </script>
 </body>
