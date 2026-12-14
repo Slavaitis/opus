@@ -440,9 +440,7 @@ window.__opusStart = function () {
     tr.appendChild(num);
 
     for (var v = 1; v <= 4; v++) {
-      var td = document.createElement("td");
-      td.dataset.value = String(v);
-      tr.appendChild(td);
+      tr.appendChild(document.createElement("td"));
     }
 
     tbody.appendChild(tr);
@@ -513,35 +511,24 @@ window.__opusStart = function () {
     return Math.min(from + 1, TOTAL - 1);
   }
 
-  function setValue(index, value, advance) {
+  function setValue(index, value) {
     answers[index] = value;
     paintRow(index);
 
-    if (advance) {
-      current = nextTarget(index);
-    } else {
-      current = index;
-    }
-
+    current = nextTarget(index);
     update();
   }
 
   answerButtons.forEach(function (btn) {
     btn.addEventListener("click", function () {
-      setValue(current, Number(btn.dataset.value), true);
+      setValue(current, Number(btn.dataset.value));
     });
   });
 
   rows.forEach(function (tr, index) {
-    tr.addEventListener("click", function (event) {
-      var cell = event.target.closest("td");
-
-      if (cell && cell.dataset.value) {
-        setValue(index, Number(cell.dataset.value), false);
-      } else {
-        current = index;
-        update();
-      }
+    tr.addEventListener("click", function () {
+      current = index;
+      update();
     });
   });
 
@@ -549,7 +536,7 @@ window.__opusStart = function () {
     if (result.classList.contains("open")) return;
 
     if (event.key >= "1" && event.key <= "4") {
-      setValue(current, Number(event.key), true);
+      setValue(current, Number(event.key));
     }
   });
 
