@@ -99,9 +99,11 @@ const OPUS = {
             throw new Error(`Некорректный ответ на вопрос ${question}`);
         }
 
+        const originalValue = 5 - value;
+
         return this.reverseQuestions.includes(question)
-            ? this.reverse(value)
-            : value;
+            ? 5 - originalValue
+            : originalValue;
     },
 
     // Сумма ответов по заданным вопросам
