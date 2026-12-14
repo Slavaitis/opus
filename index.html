@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#0b1020">
+<title>ОПУС — ввод ответов</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: #0b1020;
+    color: #e8ecf8;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  .app {
+    height: 100vh;
+    height: 100dvh;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* ---------- Таблица ---------- */
+
+  .table-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    border: 1px solid #232b47;
+    border-radius: 14px;
+    background: #121729;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: #2b3557 transparent;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: 26px;
+    background: #1b2340;
+    color: #8e9ac2;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    border-bottom: 1px solid #2b3557;
+  }
+
+  tbody td {
+    height: 30px;
+    text-align: center;
+    vertical-align: middle;
+    padding: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .045);
+    cursor: pointer;
+  }
+
+  th.num, td.num {
+    width: 16%;
+    font-size: 12px;
+    color: #5d6890;
+    background: #161c31;
+  }
+
+  tbody tr:last-child td { border-bottom: 0; }
+
+  tbody tr.cur td {
+    background: #22305c;
+    transition: background .12s;
+  }
+
+  tbody tr.cur td.num {
+    color: #fff;
+    font-weight: 700;
+    box-shadow: inset 3px 0 0 #5b8cff;
+  }
+
+  .dot {
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #5b8cff;
+    box-shadow: 0 0 10px rgba(91, 140, 255, .7);
+    vertical-align: middle;
+  }
+
+  tbody tr.cur .dot {
+    background: #9bbcff;
+    box-shadow: 0 0 12px rgba(155, 188, 255, .9);
+  }
+
+  /* ---------- Панель ввода ---------- */
+
+  .controls {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .current {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 8px;
+    line-height: 1;
+    padding: 2px 0 0;
+  }
+
+  .current .label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    color: #6b769c;
+  }
+
+  .current .num {
+    font-size: clamp(30px, 10vw, 46px);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+  }
+
+  .current .total {
+    font-size: 14px;
+    color: #5d6890;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .answers {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .answers button {
+    height: 56px;
+    border: 1px solid #2b3557;
+    border-radius: 14px;
+    background: #1a2138;
+    color: #dfe6ff;
+    font-size: 24px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background .12s, border-color .12s, transform .06s;
+  }
+
+  .answers button:active { transform: scale(.97); }
+
+  .answers button.sel {
+    background: #2b3f78;
+    border-color: #5b8cff;
+    color: #fff;
+  }
+
+  .submit {
+    height: 50px;
+    width: 100%;
+    border: 0;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #5b8cff, #3f6de0);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    cursor: pointer;
+    transition: opacity .15s, transform .06s;
+  }
+
+  .submit:active:not(:disabled) { transform: scale(.985); }
+
+  .submit:disabled {
+    background: #1a2138;
+    border: 1px solid #252d4a;
+    color: #4d5779;
+    cursor: default;
+  }
+
+  /* ---------- Результат ---------- */
+
+  .result {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: none;
+    flex-direction: column;
+    background: #0b1020;
+    padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .result.open { display: flex; }
+
+  .result-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    max-width: 560px;
+    width: 100%;
+    margin: 0 auto;
+    padding-right: 2px;
+  }
+
+  .result h1 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: #6b769c;
+  }
+
+  .card {
+    background: #121729;
+    border: 1px solid #232b47;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .card .cap {
+    font-size: 12px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: #6b769c;
+    margin-bottom: 6px;
+  }
+
+  .big {
+    font-size: 34px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .big small {
+    font-size: 14px;
+    font-weight: 600;
+    color: #8e9ac2;
+    margin-left: 8px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .level { margin-top: 6px; font-size: 15px; }
+
+  .level b { color: #5b8cff; }
+
+  .scales {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  .scale {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #171e33;
+    border: 1px solid #212a45;
+    font-size: 13px;
+  }
+
+  .scale .n { color: #8e9ac2; }
+  .scale .s { font-weight: 800; font-variant-numeric: tabular-nums; }
+  .scale .r { color: #5d6890; font-size: 11px; font-variant-numeric: tabular-nums; }
+
+  .result-actions {
+    flex: 0 0 auto;
+    max-width: 560px;
+    width: 100%;
+    margin: 8px auto 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .result-actions button {
+    height: 48px;
+    border-radius: 14px;
+    border: 1px solid #2b3557;
+    background: #1a2138;
+    color: #dfe6ff;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .result-actions button.primary {
+    background: linear-gradient(180deg, #5b8cff, #3f6de0);
+    border-color: transparent;
+    color: #fff;
+  }
+
+  @media (max-height: 560px) {
+    tbody td { height: 26px; }
+    .answers button { height: 46px; font-size: 21px; }
+    .submit { height: 42px; }
+    .current .num { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="table-wrap" id="wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="num">№</th>
+          <th>1</th>
+          <th>2</th>
+          <th>3</th>
+          <th>4</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="controls">
+    <div class="current">
+      <span class="label">Строка</span>
+      <span class="num" id="curNum">1</span>
+      <span class="total">/ 70</span>
+    </div>
+
+    <div class="answers" id="answers">
+      <button type="button" data-value="1">1</button>
+      <button type="button" data-value="2">2</button>
+      <button type="button" data-value="3">3</button>
+      <button type="button" data-value="4">4</button>
+    </div>
+
+    <button type="button" class="submit" id="submit" disabled>Получить результат</button>
+  </div>
+</div>
+
+<div class="result" id="result">
+  <div class="result-scroll">
+    <h1>Результат</h1>
+    <div id="resultBody"></div>
+  </div>
+  <div class="result-actions">
+    <button type="button" id="back">Изменить ответы</button>
+    <button type="button" class="primary" id="close">Готово</button>
+  </div>
+</div>
+
+<script src="formula.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var TOTAL = 70;
+  var answers = new Array(TOTAL).fill(0);
+  var current = 0;
+
+  var tbody = document.getElementById("tbody");
+  var wrap = document.getElementById("wrap");
+  var curNum = document.getElementById("curNum");
+  var answerButtons = Array.prototype.slice.call(
+    document.querySelectorAll("#answers button")
+  );
+  var submit = document.getElementById("submit");
+  var result = document.getElementById("result");
+  var resultBody = document.getElementById("resultBody");
+  var rows = [];
+
+  // ---------- Построение таблицы ----------
+
+  for (var i = 0; i < TOTAL; i++) {
+    var tr = document.createElement("tr");
+    tr.dataset.index = String(i);
+
+    var num = document.createElement("td");
+    num.className = "num";
+    num.textContent = String(i + 1);
+    tr.appendChild(num);
+
+    for (var v = 1; v <= 4; v++) {
+      var td = document.createElement("td");
+      td.dataset.value = String(v);
+      tr.appendChild(td);
+    }
+
+    tbody.appendChild(tr);
+    rows.push(tr);
+  }
+
+  // ---------- Отрисовка ----------
+
+  function paintRow(i) {
+    var tr = rows[i];
+    var value = answers[i];
+
+    for (var v = 1; v <= 4; v++) {
+      var cell = tr.children[v];
+      cell.innerHTML = "";
+      if (value === v) {
+        var dot = document.createElement("span");
+        dot.className = "dot";
+        cell.appendChild(dot);
+      }
+    }
+  }
+
+  function update() {
+    for (var i = 0; i < TOTAL; i++) {
+      rows[i].classList.toggle("cur", i === current);
+    }
+
+    curNum.textContent = String(current + 1);
+
+    var value = answers[current];
+    answerButtons.forEach(function (btn) {
+      btn.classList.toggle("sel", Number(btn.dataset.value) === value);
+    });
+
+    submit.disabled = answers.indexOf(0) !== -1;
+
+    ensureVisible(rows[current]);
+  }
+
+  // ---------- Прокрутка к текущей строке ----------
+
+  function ensureVisible(tr) {
+    var box = wrap.getBoundingClientRect();
+    var r = tr.getBoundingClientRect();
+    var head = wrap.querySelector("thead").getBoundingClientRect();
+    var topLimit = Math.max(box.top, head.bottom);
+    var delta = 0;
+
+    if (r.bottom > box.bottom) {
+      delta = r.bottom - box.bottom + 4;
+    } else if (r.top < topLimit) {
+      delta = r.top - topLimit - 4;
+    }
+
+    if (delta !== 0) {
+      wrap.scrollTop += delta;
+    }
+  }
+
+  // ---------- Ввод ----------
+
+  function nextTarget(from) {
+    var empty = answers.indexOf(0);
+
+    if (empty !== -1) return empty;
+
+    return Math.min(from + 1, TOTAL - 1);
+  }
+
+  function setValue(index, value, advance) {
+    answers[index] = value;
+    paintRow(index);
+
+    if (advance) {
+      current = nextTarget(index);
+    } else {
+      current = index;
+    }
+
+    update();
+  }
+
+  answerButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      setValue(current, Number(btn.dataset.value), true);
+    });
+  });
+
+  rows.forEach(function (tr, index) {
+    tr.addEventListener("click", function (event) {
+      var cell = event.target.closest("td");
+
+      if (cell && cell.dataset.value) {
+        setValue(index, Number(cell.dataset.value), false);
+      } else {
+        current = index;
+        update();
+      }
+    });
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (result.classList.contains("open")) return;
+
+    if (event.key >= "1" && event.key <= "4") {
+      setValue(current, Number(event.key), true);
+    }
+  });
+
+  // ---------- Результат ----------
+
+  function stanineText(value) {
+    return value === null ? "—" : String(value);
+  }
+
+  function renderResult(data) {
+    var html = "";
+
+    html += '<div class="card">';
+    html += '<div class="cap">Общий балл</div>';
+    html += '<div class="big">' + data.total.raw +
+            '<small>станайн ' + stanineText(data.total.stanine) + '</small></div>';
+    html += '<div class="level">Стрессоустойчивость: <b>' +
+            data.total.level + '</b></div>';
+    html += "</div>";
+
+    html += '<div class="card">';
+    html += '<div class="cap">Шкала искренности</div>';
+    html += '<div class="big">' + data.sincerity.raw +
+            '<small>станайн ' + stanineText(data.sincerity.stanine) + '</small></div>';
+    html += "</div>";
+
+    html += '<div class="card">';
+    html += '<div class="cap">Шкалы</div>';
+    html += '<div class="scales">';
+
+    Object.keys(data.scales).forEach(function (id) {
+      var s = data.scales[id];
+      html += '<div class="scale"><span class="n">' + id +
+              '</span><span class="s">' + stanineText(s.stanine) +
+              '</span><span class="r">' + s.raw + '</span></div>';
+    });
+
+    html += "</div></div>";
+
+    resultBody.innerHTML = html;
+  }
+
+  submit.addEventListener("click", function () {
+    try {
+      renderResult(OPUS.calculate(answers));
+      result.classList.add("open");
+    } catch (error) {
+      alert(error.message);
+    }
+  });
+
+  document.getElementById("close").addEventListener("click", function () {
+    result.classList.remove("open");
+  });
+
+  document.getElementById("back").addEventListener("click", function () {
+    result.classList.remove("open");
+    update();
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>
